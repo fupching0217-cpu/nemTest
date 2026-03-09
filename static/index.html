@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>數字偵測 - 輸入頁面</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>請輸入數字</h1>
+        <form id="numberForm">
+            <input type="number" id="value" placeholder="例如: 60" required>
+            <button type="submit">送出</button>
+        </form>
+        <div id="message" class="message"></div>
+        <p style="margin-top: 1rem;"><a href="/admin" style="color: #6366f1; text-decoration: none;">前往管理頁面 &rarr;</a></p>
+    </div>
+
+    <script>
+        const form = document.getElementById('numberForm');
+        const messageDiv = document.getElementById('message');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const value = document.getElementById('value').value;
+
+            try {
+                const response = await fetch('/api/numbers', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ value: parseInt(value) })
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    messageDiv.textContent = '成功送出數字: ' + value;
+                    messageDiv.className = 'message success';
+                    form.reset();
+                } else {
+                    throw new Error(result.detail || '送出失敗');
+                }
+            } catch (error) {
+                messageDiv.textContent = '錯誤: ' + error.message;
+                messageDiv.className = 'message error';
+            }
+        });
+    </script>
+</body>
+</html>

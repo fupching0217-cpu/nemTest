@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>數字偵測 - 管理後台</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- 引入 Supabase JS -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+
+<body>
+    <div class="container admin-container">
+        <h1>數據監控中心 (Realtime)</h1>
+        <p id="connection-status" style="font-size: 0.8rem; color: #6b7280;">正在連線到 Supabase Realtime...</p>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>數值</th>
+                    <th>狀態</th>
+                    <th>建立時間</th>
+                </tr>
+            </thead>
+            <tbody id="data-list">
+                <!-- 資料將動態插入 -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        // 注意：這些變數應由後端動態注入，或從環境變數讀取。
+        // 在本專案中，我們從 URL 參數或 localStorage 獲取，或在部署時由開發者手動填入（簡化版做法）。
+        // 為了讓本機直接能動，我們嘗試從後端 API 獲取配置。
+
+        let supabaseClient;
+        const dataList = document.getElementById('data-list');
+
+        async function init() {
+            // 1. 取得現有資料
+            try {
+                const res = await fetch('/api/numbers');
+                const data = await res.json();
+                data.forEach(item => appendRow(item, false));
+            } catch (err) {
+                console.error('無法取得初步資料', err);
+            }
+
+            // 2. 初始化 Supabase Realtime
+            // 為了簡便，我們預期使用者在 README 中看到的步驟會將金鑰放在這邊
+            // 或者由後端提供一個 config API (推薦做法)
+            const configRes = await fetch('/api/config'); // 我們需要在 main.py 補上這個 API
+            const config = await configRes.json();
+
+            if (config.supabaseUrl && config.supabaseAnonKey) {
+                supabaseClient = supabase._createClient(config.supabaseUrl, config.supabaseAnonKey);
+                document.getElementById('connection-status').textContent = 'Realtime 已連線';
+
+                supabaseClient
+                    .channel('schema-db-changes')
+                    .on(
+                        'postgres_changes',
+                        { event: 'INSERT', schema: 'public', table: 'numbers' },
+                        (payload) => {
+                            console.log('收到新數據:', payload.new);
+                            appendRow(payload.new, true);
+                        }
+                    )
+                    .subscribe();
+            } else {
+                document.getElementById('connection-status').textContent = '錯誤: 缺少 Supabase 金鑰配置';
+            }
+        }
+
+        function appendRow(item, isNew) {
+            const tr = document.createElement('tr');
+            if (isNew) tr.style.animation = 'highlight 2s ease-out';
+
+            const isDanger = item.value >= 55;
+            const statusLabel = isDanger ? '<span class="status-danger">危險</span>' : '<span class="status-normal">正常</span>';
+
+            tr.innerHTML = `
+                <td>${item.id}</td>
+                <td style="${isDanger ? 'color: red; font-weight: bold;' : ''}">${item.value}</td>
+                <td>${statusLabel}</td>
+                <td>${new Date(item.created_at).toLocaleString()}</td>
+            `;
+
+            if (isNew) {
+                dataList.prepend(tr); // 新資料放在最上方
+            } else {
+                dataList.appendChild(tr);
+            }
+        }
+
+        init();
+    </script>
+
+    <style>
+        @keyframes highlight {
+            from {
+                background-color: #fef08a;
+            }
+
+            to {
+                background-color: transparent;
+            }
+        }
+    </style>
+</body>
+
+</html>
