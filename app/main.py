@@ -41,8 +41,10 @@ async def create_number(item: NumberItem):
     if not supabase:
         raise HTTPException(status_code=503, detail="Supabase client not initialized. Please check your environment variables.")
     try:
-        data, count = supabase.table("numbers").insert({"value": item.value}).execute()
-        return {"status": "success", "data": data[1]}
+        response = supabase.table("numbers").insert({"value": item.value}).execute()
+        # 回傳插入的第一筆資料
+        inserted_data = response.data[0] if response.data else {}
+        return {"status": "success", "data": inserted_data}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

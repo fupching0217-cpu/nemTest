@@ -74,17 +74,23 @@
         }
 
         function appendRow(item, isNew) {
+            // 除錯用：打印接收到的資料結構
+            console.log('Rendering item:', item);
+
             const tr = document.createElement('tr');
             if (isNew) tr.style.animation = 'highlight 2s ease-out';
 
             const isDanger = item.value >= 55;
             const statusLabel = isDanger ? '<span class="status-danger">危險</span>' : '<span class="status-normal">正常</span>';
 
+            // 嘗試從多個可能的欄位名稱獲取 ID (防止大小寫不一)
+            const displayId = item.id !== undefined ? item.id : (item.ID !== undefined ? item.ID : 'N/A');
+
             tr.innerHTML = `
-                <td>${item.id}</td>
+                <td>${displayId}</td>
                 <td style="${isDanger ? 'color: red; font-weight: bold;' : ''}">${item.value}</td>
                 <td>${statusLabel}</td>
-                <td>${new Date(item.created_at).toLocaleString()}</td>
+                <td>${item.created_at ? new Date(item.created_at).toLocaleString() : 'N/A'}</td>
             `;
 
             if (isNew) {
